@@ -1,0 +1,47 @@
+stages:
+
+  preprocessing:
+    cmd: python src/preprocessing.py
+    deps:
+      - src/preprocessing.py
+      - data/processed/dataset-cleaned.csv
+    params:
+      - data.test_size
+      - data.random_state
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv
+
+  training:
+    cmd: python src/models/train.py
+    deps:
+      - src/models/train.py
+      - data/processed/dataset-cleaned.csv
+    params:
+      - data.cleaned_path
+      - data.target_col
+      - data.test_size
+      - data.random_state
+      - train.model_type
+      - train.class_weight
+      - train.max_iter
+      - mlflow.experiment_name
+    outs:
+      - models/best_model.pkl
+      - reports/metrics.json
+
+  evaluation:
+    cmd: python src/models/evaluate.py
+    deps:
+      - src/models/evaluate.py
+      - models/best_model.pkl
+      - data/processed/dataset-cleaned.csv
+    params:
+      - data.cleaned_path
+      - data.target_col
+      - data.test_size
+      - data.random_state
+    outs:
+      - reports/eval_metrics.json
+      - reports/eval_confusion_matrix.png
+      - reports/eval_roc_curve.png

@@ -1,0 +1,43 @@
+{
+    "model_comparison": {
+        "logistic_regression": {
+            "accuracy": 0.7501774308019872,
+            "precision": 0.5176470588235295,
+            "recall": 0.8257372654155496,
+            "f1_score": 0.6363636363636364,
+            "roc_auc": 0.8620972082768329
+        },
+        "random_forest": {
+            "accuracy": 0.7906316536550745,
+            "precision": 0.656,
+            "recall": 0.43967828418230565,
+            "f1_score": 0.5264847512038523,
+            "roc_auc": 0.8415371039365678
+        },
+        "gradient_boosting": {
+            "accuracy": 0.8090844570617459,
+            "precision": 0.6721854304635762,
+            "recall": 0.5442359249329759,
+            "f1_score": 0.6014814814814815,
+            "roc_auc": 0.8621774302069208
+        }
+    },
+    "best_model": {
+        "name": "gradient_boosting",
+        "test_metrics": {
+            "accuracy": 0.8126330731014905,
+            "precision": 0.6912280701754386,
+            "recall": 0.5281501340482574,
+            "f1_score": 0.5987841945288754,
+            "roc_auc": 0.8656580268510563
+        }
+    },
+    "tuning": {
+        "best_params": {
+            "learning_rate": 0.05,
+            "max_depth": 3,
+            "n_estimators": 100
+        },
+        "cv_best_roc_auc": 0.842701655589651
+    }
+}

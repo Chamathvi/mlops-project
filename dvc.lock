@@ -1,0 +1,90 @@
+schema: '2.0'
+stages:
+  preprocessing:
+    cmd: python src/preprocessing.py
+    deps:
+    - path: data/processed/dataset-cleaned.csv
+      hash: md5
+      md5: 0f9de68e012bd3aed5fa7cdc9fc421af
+      size: 977501
+    - path: src/preprocessing.py
+      hash: md5
+      md5: 96e2ec00459907c33421510361be20ea
+      size: 1895
+    params:
+      params.yaml:
+        data.random_state: 42
+        data.test_size: 0.2
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 42dc873994bfffde8326b868e3e40d33
+      size: 274040
+    - path: data/processed/train.csv
+      hash: md5
+      md5: b4bac6a35e8b38ef776bc377a4006cd7
+      size: 1093810
+  training:
+    cmd: python src/models/train.py
+    deps:
+    - path: data/processed/dataset-cleaned.csv
+      hash: md5
+      md5: 0f9de68e012bd3aed5fa7cdc9fc421af
+      size: 977501
+    - path: src/models/train.py
+      hash: md5
+      md5: 5d3169fb0557b03c3c5c8fdf18044d1f
+      size: 6540
+    params:
+      params.yaml:
+        data.cleaned_path: data/processed/dataset-cleaned.csv
+        data.random_state: 42
+        data.target_col: Churn
+        data.test_size: 0.2
+        mlflow.experiment_name: churn_prediction
+        train.class_weight: balanced
+        train.max_iter: 5000
+        train.model_type: logistic_regression
+    outs:
+    - path: models/best_model.pkl
+      hash: md5
+      md5: cf825ffa3f105129319ff2740851dfd0
+      size: 143558
+    - path: reports/metrics.json
+      hash: md5
+      md5: fd1b6ff660fc6d3499bdee0e7dba18fe
+      size: 1355
+  evaluation:
+    cmd: python src/models/evaluate.py
+    deps:
+    - path: data/processed/dataset-cleaned.csv
+      hash: md5
+      md5: 0f9de68e012bd3aed5fa7cdc9fc421af
+      size: 977501
+    - path: models/best_model.pkl
+      hash: md5
+      md5: cf825ffa3f105129319ff2740851dfd0
+      size: 143558
+    - path: src/models/evaluate.py
+      hash: md5
+      md5: 59baa1cb0551c7fe196031b5186e60fa
+      size: 2431
+    params:
+      params.yaml:
+        data.cleaned_path: data/processed/dataset-cleaned.csv
+        data.random_state: 42
+        data.target_col: Churn
+        data.test_size: 0.2
+    outs:
+    - path: reports/eval_confusion_matrix.png
+      hash: md5
+      md5: 14a8802f7e39b8efe5240e02bb976174
+      size: 38851
+    - path: reports/eval_metrics.json
+      hash: md5
+      md5: 65f3c6bbf31e373e2fcad96eab4cdfee
+      size: 285
+    - path: reports/eval_roc_curve.png
+      hash: md5
+      md5: 3e5424a7b076104a2076672d7e5cf62e
+      size: 56261

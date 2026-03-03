@@ -6,7 +6,7 @@ import mlflow
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from sklearn.model_selection import train_test_split, GridSearchCV
+from sklearn.model_selection import GridSearchCV
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 from sklearn.metrics import (
@@ -46,7 +46,6 @@ def plot_and_save_roc_curve(model, X_test, y_test, path):
     plt.close()
 
 def build_models(train_params):
-    # 3 models required by Member 2: Logistic Regression, Random Forest, (XGBoost alternative) GradientBoosting
     models = {
         "logistic_regression": LogisticRegression(
             max_iter=int(train_params.get("max_iter", 2000)),
@@ -64,7 +63,6 @@ def build_models(train_params):
     return models
 
 def tune_best_model(best_name, base_model, X_train, y_train):
-    # Minimal but strong GridSearch for the selected best model
     if best_name == "logistic_regression":
         grid = {
             "C": [0.1, 1.0, 10.0],
@@ -77,7 +75,7 @@ def tune_best_model(best_name, base_model, X_train, y_train):
             "max_depth": [None, 8, 16],
             "min_samples_split": [2, 5],
         }
-    else:  # gradient_boosting
+    else:
         grid = {
             "n_estimators": [100, 200],
             "learning_rate": [0.05, 0.1],
@@ -98,27 +96,20 @@ def tune_best_model(best_name, base_model, X_train, y_train):
 def main():
     params = load_params()
 
-    data_path = params["data"]["cleaned_path"]
     target_col = params["data"]["target_col"]
-    test_size = float(params["data"]["test_size"])
-    random_state = int(params["data"]["random_state"])
-
     train_params = params["train"]
     exp_name = params["mlflow"]["experiment_name"]
 
     ensure_dirs()
 
-    # Load
-    df = pd.read_csv(data_path)
-    if target_col not in df.columns:
-        raise ValueError(f"Target column '{target_col}' not found in dataset columns: {list(df.columns)[:10]}...")
+    # Load preprocessed train/test splits
+    train_df = pd.read_csv("data/processed/train.csv")
+    test_df = pd.read_csv("data/processed/test.csv")
 
-    X = df.drop(columns=[target_col])
-    y = df[target_col]
-
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=test_size, random_state=random_state, stratify=y
-    )
+    X_train = train_df.drop(columns=[target_col])
+    y_train = train_df[target_col]
+    X_test = test_df.drop(columns=[target_col])
+    y_test = test_df[target_col]
 
     mlflow.set_experiment(exp_name)
 
@@ -139,26 +130,30 @@ def main():
             model.fit(X_train, y_train)
 
             y_pred = model.predict(X_test)
-            y_prob = model.predict_proba(X_test)[:, 1] if hasattr(model, "predict_proba") else None
-            if y_prob is None:
-                # fallback, should not happen for these models
-                y_prob = y_pred
+            y_prob = model.predict_proba(X_test)[:, 1]
 
             metrics = compute_metrics(y_test, y_pred, y_prob)
             summary["model_comparison"][name] = metrics
 
-            # log each model’s metrics under different prefixes
             mlflow.log_metrics({f"{name}_{k}": v for k, v in metrics.items()})
+
+            print(f"{name} → acc={metrics['accuracy']:.3f}, "
+                  f"f1={metrics['f1_score']:.3f}, "
+                  f"auc={metrics['roc_auc']:.3f}")
 
             if metrics["roc_auc"] > best_auc:
                 best_auc = metrics["roc_auc"]
                 best_name = name
                 best_model = model
 
-        # Tune best model using GridSearchCV
-        tuned_model, best_params, cv_best_auc = tune_best_model(best_name, best_model, X_train, y_train)
+        print(f"\n🏆 Best model: {best_name} (AUC={best_auc:.3f})")
+        print("⏳ Tuning best model... this may take a few minutes...")
 
-        # Evaluate tuned best model
+        # Tune best model
+        tuned_model, best_params, cv_best_auc = tune_best_model(
+            best_name, best_model, X_train, y_train
+        )
+
         tuned_model.fit(X_train, y_train)
         y_pred = tuned_model.predict(X_test)
         y_prob = tuned_model.predict_proba(X_test)[:, 1]
@@ -174,32 +169,32 @@ def main():
             "cv_best_roc_auc": cv_best_auc
         }
 
-        # Save artifacts
-        best_model_path = "models/best_model.pkl"
-        joblib.dump(tuned_model, best_model_path)
+        # Save model
+        joblib.dump(tuned_model, "models/best_model.pkl")
 
-        metrics_path = "reports/metrics.json"
-        with open(metrics_path, "w") as f:
+        # Save metrics
+        with open("reports/metrics.json", "w") as f:
             json.dump(summary, f, indent=4)
 
-        cm_path = "reports/confusion_matrix.png"
-        roc_path = "reports/roc_curve.png"
-        plot_and_save_confusion_matrix(y_test, y_pred, cm_path)
-        plot_and_save_roc_curve(tuned_model, X_test, y_test, roc_path)
+        # Save plots
+        plot_and_save_confusion_matrix(
+            y_test, y_pred, "reports/confusion_matrix.png"
+        )
+        plot_and_save_roc_curve(
+            tuned_model, X_test, y_test, "reports/roc_curve.png"
+        )
 
-        # MLflow logging (best model + artifacts)
+        # Log to MLflow
         mlflow.log_param("best_model_name", best_name)
         mlflow.log_params({f"best_{k}": v for k, v in best_params.items()})
         mlflow.log_metric("best_cv_roc_auc", cv_best_auc)
         mlflow.log_metrics({f"best_test_{k}": v for k, v in tuned_metrics.items()})
-
-        mlflow.log_artifact(metrics_path)
-        mlflow.log_artifact(cm_path)
-        mlflow.log_artifact(roc_path)
-
+        mlflow.log_artifact("reports/metrics.json")
+        mlflow.log_artifact("reports/confusion_matrix.png")
+        mlflow.log_artifact("reports/roc_curve.png")
         mlflow.sklearn.log_model(tuned_model, "best_model")
 
-        print("✅ Member 2 training complete")
+        print("✅ Training done!")
         print(json.dumps(summary["best_model"], indent=2))
 
 if __name__ == "__main__":

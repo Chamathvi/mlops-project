@@ -5,7 +5,6 @@ import joblib
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import (
     accuracy_score, precision_score, recall_score, f1_score, roc_auc_score,
     confusion_matrix, ConfusionMatrixDisplay, RocCurveDisplay
@@ -43,32 +42,26 @@ def save_roc_curve(model, X_test, y_test, path):
 
 def main():
     params = load_params()
-
-    data_path = params["data"]["cleaned_path"]
     target_col = params["data"]["target_col"]
-    test_size = float(params["data"]["test_size"])
-    random_state = int(params["data"]["random_state"])
 
     model_path = "models/best_model.pkl"
     if not os.path.exists(model_path):
         raise FileNotFoundError(f"Missing {model_path}. Run training first.")
 
-    df = pd.read_csv(data_path)
-    X = df.drop(columns=[target_col])
-    y = df[target_col]
-
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=test_size, random_state=random_state, stratify=y
-    )
+    # Load preprocessed test data (already encoded and scaled)
+    test_df = pd.read_csv("data/processed/test.csv")
+    X_test = test_df.drop(columns=[target_col])
+    y_test = test_df[target_col]
 
     model = joblib.load(model_path)
 
     y_pred = model.predict(X_test)
-    y_prob = model.predict_proba(X_test)[:, 1] if hasattr(model, "predict_proba") else y_pred
+    y_prob = model.predict_proba(X_test)[:, 1]
 
     metrics = compute_metrics(y_test, y_pred, y_prob)
 
     ensure_dirs()
+
     out = {
         "evaluated_model_path": model_path,
         "metrics": metrics
@@ -80,7 +73,7 @@ def main():
     save_confusion_matrix(y_test, y_pred, "reports/eval_confusion_matrix.png")
     save_roc_curve(model, X_test, y_test, "reports/eval_roc_curve.png")
 
-    print("Evaluation complete")
+    print("✅ Evaluation complete!")
     print(json.dumps(metrics, indent=2))
 
 if __name__ == "__main__":
