@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# MLflow
+mlruns/
+
+# Models
+models/*.pkl
+
+# Reports images
+reports/*.png
+
+# DVC cache
+.dvc/cache/
+
+# OS
+.DS_Store
