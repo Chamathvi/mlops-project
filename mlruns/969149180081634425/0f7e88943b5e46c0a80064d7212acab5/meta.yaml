@@ -1,0 +1,15 @@
+artifact_uri: file:///content/customer_churn_mlops/MLprj/mlruns/969149180081634425/0f7e88943b5e46c0a80064d7212acab5/artifacts
+end_time: 1772536354604
+entry_point_name: ''
+experiment_id: '969149180081634425'
+lifecycle_stage: active
+run_id: 0f7e88943b5e46c0a80064d7212acab5
+run_name: kindly-mole-404
+run_uuid: 0f7e88943b5e46c0a80064d7212acab5
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1772536340390
+status: 3
+tags: []
+user_id: root
