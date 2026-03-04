@@ -1,0 +1,7 @@
+16d990c Member 3: DVC pipeline complete - preprocessing, training, evaluation
+5cec83f stop tracking eval_metrics.json
+fd12df8 stop tracking reports/metrics.json
+3345895 Remove generated artifacts from repo tracking
+fda31e2 Clean repo: remove mlruns, cache, and artifacts from tracking
+5d21762 Member 2 complete: 3-model training, tuning, evaluation, MLflow logging
+3ada5f6 Init MLOps structure + DVC tracked cleaned dataset

@@ -3,17 +3,24 @@ __pycache__/
 *.pyc
 *.pyo
 
+# Environment
+.env
+.venv/
+venv/
+
 # MLflow
 mlruns/
 
-# Models
-models/*.pkl
-
-# Reports images
-reports/*.png
-
 # DVC cache
 .dvc/cache/
+.dvc/tmp/
 
 # OS
 .DS_Store
+Thumbs.db
+
+# VS Code
+.vscode/
+
+# Jupyter
+.ipynb_checkpoints/
